@@ -143,3 +143,60 @@ def init_network(sizes, scheme, rng):
 
     return params
 
+# Step 3 - forward
+def forward(params, x, kind):
+    """Perform forward propagation through a fully connected neural network.
+
+    Parameters
+    ----------
+    params : list of tuple
+        Network parameters as (W, b) pairs, where W is the weight
+        matrix and b is the bias vector for each layer.
+    x : array-like
+        Input batch of shape (B, n_0), where B is the batch size.
+    kind : str
+        Hidden-layer activation function: 'sigmoid', 'tanh',
+        or 'softsign'.
+
+    Returns
+    -------
+    tuple
+        zs : list of numpy.ndarray
+            Layer activations, including the original input.
+            zs[0] is the input, and subsequent entries are the
+            outputs of the hidden layers.
+        ss : list of numpy.ndarray
+            Weighted sums before activation for every hidden layer.
+        logits : numpy.ndarray
+            Raw output scores from the final layer, without applying
+            any activation function.
+    """
+    # Convert input to a float64 NumPy array.
+    x = np.asarray(x, dtype=np.float64)
+
+    # Store activations and weighted sums for each hidden layer.
+    zs = [x]
+    ss = []
+
+    # Forward propagation through all hidden layers.
+    for W, b in params[:-1]:
+
+        # Compute the weighted sum.
+        s = zs[-1] @ W + b
+
+        # Store the pre-activation values.
+        ss.append(s)
+
+        # Apply the selected activation function.
+        z = activation(s, kind)
+
+        # Store the hidden-layer activations.
+        zs.append(z)
+
+    # Compute output logits using the final layer.
+    # No activation function is applied to the output layer.
+    W_out, b_out = params[-1]
+    logits = zs[-1] @ W_out + b_out
+
+    return zs, ss, logits
+
