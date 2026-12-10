@@ -327,3 +327,84 @@ def backward(params, zs, ss, dlogits, kind):
 
     return grads, deltas
 
+# Step 6 - sgd_train
+def sgd_train(params, x, y, kind, lr, n_updates, rng, batch_size=10):
+    """Train a neural network using plain mini-batch stochastic gradient descent.
+
+    Parameters
+    ----------
+    params : list of tuple
+        Network parameters as (W, b) pairs. These are updated in place.
+    x : numpy.ndarray
+        Training inputs with shape (N, n_features).
+    y : numpy.ndarray
+        Integer class labels with shape (N,).
+    kind : str
+        Hidden-layer activation function: 'sigmoid', 'tanh',
+        or 'softsign'.
+    lr : float
+        Learning rate.
+    n_updates : int
+        Number of SGD updates to perform.
+    rng : numpy.random.Generator
+        Random number generator used for mini-batch sampling.
+    batch_size : int, default=10
+        Number of examples in each mini-batch.
+
+    Returns
+    -------
+    numpy.ndarray
+        Float64 array containing the mini-batch cost measured
+        immediately before each parameter update.
+    """
+    # Store the cost recorded before each SGD update.
+    costs = np.empty(n_updates, dtype=np.float64)
+
+    # Perform the requested number of SGD updates.
+    for step in range(n_updates):
+
+        # Randomly sample a mini-batch with replacement.
+        idx = rng.integers(
+            0,
+            len(x),
+            size=batch_size
+        )
+
+        # Select the corresponding inputs and labels.
+        x_batch = x[idx]
+        y_batch = y[idx]
+
+        # Step 1: Forward propagation.
+        zs, ss, logits = forward(
+            params,
+            x_batch,
+            kind
+        )
+
+        # Step 2: Calculate softmax negative log-likelihood
+        # and its gradient with respect to the output logits.
+        cost, dlogits = softmax_nll(
+            logits,
+            y_batch
+        )
+
+        # Record the cost before updating the parameters.
+        costs[step] = cost
+
+        # Step 3: Backpropagation.
+        grads, deltas = backward(
+            params,
+            zs,
+            ss,
+            dlogits,
+            kind
+        )
+
+        # Step 4: Update every weight matrix and bias vector
+        # in place using plain stochastic gradient descent.
+        for (W, b), (dW, db) in zip(params, grads):
+            W -= lr * dW
+            b -= lr * db
+
+    return costs
+
