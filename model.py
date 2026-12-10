@@ -200,3 +200,51 @@ def forward(params, x, kind):
 
     return zs, ss, logits
 
+# Step 4 - softmax_nll
+def softmax_nll(logits, y):
+    """Compute the mean softmax negative log-likelihood loss and gradient.
+
+    Parameters
+    ----------
+    logits : numpy.ndarray
+        Raw class scores with shape (B, K), where B is the batch
+        size and K is the number of classes.
+    y : array-like
+        Integer class labels with shape (B,), ranging from 0 to K-1.
+
+    Returns
+    -------
+    tuple
+        cost : float
+            Mean negative log-likelihood across the batch.
+        dlogits : numpy.ndarray
+            Gradient of the mean loss with respect to logits,
+            with shape (B, K).
+    """
+    logits = np.asarray(logits, dtype=np.float64)
+    y = np.asarray(y)
+
+    batch_size = logits.shape[0]
+
+    # Subtract the maximum score from each row for numerical stability.
+    shifted_logits = logits - np.max(logits, axis=1, keepdims=True)
+
+    # Compute log-softmax values using the log-sum-exp trick.
+    log_probs = shifted_logits - np.log(
+        np.sum(np.exp(shifted_logits), axis=1, keepdims=True)
+    )
+
+    # Convert log probabilities into probabilities.
+    probs = np.exp(log_probs)
+
+    # Calculate the mean negative log-likelihood.
+    correct_log_probs = log_probs[np.arange(batch_size), y]
+    cost = float(-np.mean(correct_log_probs))
+
+    # Compute the gradient of the mean loss with respect to logits.
+    dlogits = probs.copy()
+    dlogits[np.arange(batch_size), y] -= 1.0
+    dlogits /= batch_size
+
+    return cost, dlogits
+

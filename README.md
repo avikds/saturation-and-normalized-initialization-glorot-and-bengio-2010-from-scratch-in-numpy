@@ -13,6 +13,7 @@ python scaffold.py
 - [x] **1.** activation
 - [x] **2.** init_network
 - [x] **3.** forward
+- [x] **4.** softmax_nll
 
 ---
 
