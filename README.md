@@ -19,6 +19,7 @@ python scaffold.py
 - [x] **7.** layer_stats
 - [x] **8.** watch_training
 - [x] **9.** variance_profile
+- [x] **10.** linear_theory
 
 ---
 

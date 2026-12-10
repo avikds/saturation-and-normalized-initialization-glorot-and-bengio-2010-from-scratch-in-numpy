@@ -616,3 +616,59 @@ def variance_profile(params, x, y, kind):
 
     return profile
 
+# Step 10 - linear_theory
+def linear_theory(sizes, scheme):
+    """Calculate theoretical variance multipliers for each network layer.
+
+    Parameters
+    ----------
+    sizes : list or tuple of int
+        Number of units in each layer, from input to output.
+        Example: [784, 100, 10].
+    scheme : str
+        Weight initialization strategy:
+        - 'standard'
+        - 'normalized'
+
+    Returns
+    -------
+    numpy.ndarray
+        Float64 array of shape (len(sizes) - 1, 2).
+
+        Each row contains:
+        1. n_in * Var[W]: activation variance multiplier.
+        2. n_out * Var[W]: back-propagated gradient variance multiplier.
+    """
+    if scheme not in ("standard", "normalized"):
+        raise ValueError(
+            "scheme must be either 'standard' or 'normalized'"
+        )
+
+    factors = []
+
+    # Calculate variance multipliers for every weight layer.
+    for n_in, n_out in zip(sizes[:-1], sizes[1:]):
+
+        if scheme == "standard":
+            # Standard initialization: a = 1 / sqrt(n_in).
+            a = 1.0 / np.sqrt(n_in)
+
+        else:
+            # Normalized initialization:
+            # a = sqrt(6 / (n_in + n_out)).
+            a = np.sqrt(6.0 / (n_in + n_out))
+
+        # Variance of a uniform distribution over [-a, a].
+        var_w = (a ** 2) / 3.0
+
+        # Forward activation and backward gradient multipliers.
+        forward_factor = n_in * var_w
+        backward_factor = n_out * var_w
+
+        factors.append([
+            forward_factor,
+            backward_factor
+        ])
+
+    return np.asarray(factors, dtype=np.float64).reshape(-1, 2)
+
