@@ -408,3 +408,56 @@ def sgd_train(params, x, y, kind, lr, n_updates, rng, batch_size=10):
 
     return costs
 
+# Step 7 - layer_stats
+def layer_stats(params, x, kind):
+    """Calculate activation statistics for every hidden layer.
+
+    Parameters
+    ----------
+    params : list of tuple
+        Network parameters as (W, b) pairs.
+    x : numpy.ndarray
+        Input batch with shape (B, n_features).
+    kind : str
+        Hidden-layer activation function: 'sigmoid', 'tanh',
+        or 'softsign'.
+
+    Returns
+    -------
+    numpy.ndarray
+        Float64 array of shape (L, 4), where L is the number
+        of hidden layers.
+
+        Each row contains:
+        [mean, standard deviation, 2nd percentile, 98th percentile].
+
+        Statistics are calculated over all units and examples
+        within the corresponding hidden layer.
+    """
+    # Perform forward propagation through the network.
+    zs, ss, logits = forward(params, x, kind)
+
+    stats = []
+
+    # Skip zs[0] (input) and exclude the output layer.
+    for z in zs[1:]:
+
+        # Flatten all activations across examples and units.
+        values = z.ravel()
+
+        # Calculate the required activation statistics.
+        mean = np.mean(values)
+        std = np.std(values)
+        percentile_2 = np.percentile(values, 2)
+        percentile_98 = np.percentile(values, 98)
+
+        # Store statistics for the current hidden layer.
+        stats.append([
+            mean,
+            std,
+            percentile_2,
+            percentile_98
+        ])
+
+    return np.asarray(stats, dtype=np.float64)
+

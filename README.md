@@ -16,6 +16,7 @@ python scaffold.py
 - [x] **4.** softmax_nll
 - [x] **5.** backward
 - [x] **6.** sgd_train
+- [x] **7.** layer_stats
 
 ---
 
