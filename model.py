@@ -86,3 +86,60 @@ def activation_prime(s, kind):
 
     return np.asarray(result, dtype=np.float64)
 
+# Step 2 - init_network
+def init_network(sizes, scheme, rng):
+    """Initialize a fully connected neural network.
+
+    Parameters
+    ----------
+    sizes : list or tuple of int
+        Number of units in each layer, from input to output.
+        Example: [784, 100, 100, 10].
+    scheme : str
+        Weight initialization strategy:
+        - 'standard': Uniform(-1/sqrt(n_in), 1/sqrt(n_in))
+        - 'normalized': Uniform(-sqrt(6/(n_in+n_out)),
+                                 sqrt(6/(n_in+n_out)))
+    rng : numpy.random.Generator
+        Random number generator used to initialize the weights.
+
+    Returns
+    -------
+    list of tuple
+        A list of (W, b) pairs, one for each network layer.
+        W has shape (n_in, n_out), and b has shape (n_out,).
+        All biases are initialized to zero.
+    """
+    if scheme not in ("standard", "normalized"):
+        raise ValueError(
+            "scheme must be either 'standard' or 'normalized'"
+        )
+
+    params = []
+
+    # Initialize each layer from input to output.
+    for n_in, n_out in zip(sizes[:-1], sizes[1:]):
+
+        if scheme == "standard":
+            # Standard initialization: a = 1 / sqrt(n_in).
+            a = 1.0 / np.sqrt(n_in)
+
+        elif scheme == "normalized":
+            # Glorot normalized initialization.
+            # a = sqrt(6 / (n_in + n_out)).
+            a = np.sqrt(6.0 / (n_in + n_out))
+
+        # Draw weights uniformly from [-a, a].
+        W = rng.uniform(
+            -a,
+            a,
+            size=(n_in, n_out)
+        )
+
+        # Initialize all biases to zero.
+        b = np.zeros(n_out, dtype=np.float64)
+
+        params.append((W, b))
+
+    return params
+

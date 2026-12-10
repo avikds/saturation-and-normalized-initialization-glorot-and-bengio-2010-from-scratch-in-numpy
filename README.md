@@ -11,6 +11,7 @@ python scaffold.py
 ## Steps
 
 - [x] **1.** activation
+- [x] **2.** init_network
 
 ---
 
