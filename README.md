@@ -20,6 +20,7 @@ python scaffold.py
 - [x] **8.** watch_training
 - [x] **9.** variance_profile
 - [x] **10.** linear_theory
+- [x] **11.** jacobian_singular_values
 
 ---
 

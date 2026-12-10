@@ -672,3 +672,78 @@ def linear_theory(sizes, scheme):
 
     return np.asarray(factors, dtype=np.float64).reshape(-1, 2)
 
+# Step 11 - jacobian_singular_values
+def jacobian_singular_values(params, x, kind):
+    """Calculate the mean singular value of each hidden-to-hidden Jacobian.
+
+    Parameters
+    ----------
+    params : list of tuple
+        Network parameters as (W, b) pairs.
+    x : numpy.ndarray
+        Input batch with shape (B, n_features).
+    kind : str
+        Hidden-layer activation function: 'sigmoid', 'tanh',
+        or 'softsign'.
+
+    Returns
+    -------
+    numpy.ndarray
+        Float64 array of length L - 1, where L is the number
+        of hidden layers.
+
+        Each entry is the average of all singular values of
+        the corresponding hidden-to-hidden layer's Jacobian,
+        averaged over all examples in the batch.
+
+        Results are ordered from the lowest hidden-layer
+        transition upwards.
+    """
+    # Run the forward pass to obtain hidden-layer weighted sums.
+    _, ss, _ = forward(params, x, kind)
+
+    num_hidden = len(ss)
+
+    # There are L - 1 hidden-to-hidden transitions.
+    results = np.empty(
+        max(num_hidden - 1, 0),
+        dtype=np.float64
+    )
+
+    # Skip the first weight layer because its input is the
+    # network input, not another hidden layer.
+    for i in range(1, num_hidden):
+
+        # Weight matrix connecting hidden layer i to hidden layer i+1.
+        W = params[i][0]
+
+        example_means = []
+
+        # Calculate the Jacobian separately for every example.
+        for sample in range(ss[i].shape[0]):
+
+            # Derivative of the activation function for this example.
+            derivative = activation_prime(ss[i][sample], kind)
+
+            # Jacobian:
+            # J = diag(f'(s)) @ W.T
+            #
+            # Multiplying each row of W.T by the corresponding
+            # activation derivative is equivalent to the
+            # diagonal matrix multiplication above.
+            J = derivative[:, np.newaxis] * W.T
+
+            # Compute all singular values of the Jacobian.
+            singular_values = np.linalg.svd(
+                J,
+                compute_uv=False
+            )
+
+            # Calculate the mean singular value for this example.
+            example_means.append(np.mean(singular_values))
+
+        # Average the mean singular values across all examples.
+        results[i - 1] = np.mean(example_means)
+
+    return results
+
