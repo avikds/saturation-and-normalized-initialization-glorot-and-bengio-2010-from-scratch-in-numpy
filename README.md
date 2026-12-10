@@ -21,6 +21,7 @@ python scaffold.py
 - [x] **9.** variance_profile
 - [x] **10.** linear_theory
 - [x] **11.** jacobian_singular_values
+- [x] **12.** run_configuration
 
 ---
 

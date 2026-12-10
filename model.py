@@ -747,3 +747,123 @@ def jacobian_singular_values(params, x, kind):
 
     return results
 
+# Step 12 - run_configuration
+def error_rate(params, x, y, kind):
+    """Calculate the classification error rate of a neural network.
+
+    Parameters
+    ----------
+    params : list of tuple
+        Trained network parameters as (W, b) pairs.
+    x : numpy.ndarray
+        Input samples with shape (N, n_features).
+    y : numpy.ndarray
+        True integer class labels with shape (N,).
+    kind : str
+        Hidden-layer activation function: 'sigmoid', 'tanh',
+        or 'softsign'.
+
+    Returns
+    -------
+    float
+        Fraction of input samples classified incorrectly.
+    """
+    # Obtain the network's output scores.
+    _, _, logits = forward(params, x, kind)
+
+    # Predict the class with the highest output score.
+    predictions = np.argmax(logits, axis=1)
+
+    # Calculate the fraction of incorrect predictions.
+    return float(np.mean(predictions != y))
+
+
+def run_configuration(data, kind, scheme, lr, n_updates,
+                      seed=0, width=100, depth=5, n_checks=4):
+    """Initialize, train, monitor, and evaluate one network configuration.
+
+    Parameters
+    ----------
+    data : dict
+        Dataset dictionary containing:
+        x_train, y_train, x_val, y_val, x_test, and y_test.
+    kind : str
+        Hidden-layer activation function: 'sigmoid', 'tanh',
+        or 'softsign'.
+    scheme : str
+        Weight initialization strategy: 'standard' or 'normalized'.
+    lr : float
+        Learning rate for stochastic gradient descent.
+    n_updates : int
+        Total number of SGD updates.
+    seed : int, default=0
+        Random seed used to initialize the random number generator.
+    width : int, default=100
+        Number of neurons in each hidden layer.
+    depth : int, default=5
+        Number of hidden layers.
+    n_checks : int, default=4
+        Number of activation-monitoring checkpoints.
+
+    Returns
+    -------
+    dict
+        Dictionary containing:
+        - params: trained network parameters.
+        - history: activation statistics recorded during training.
+        - val_error: classification error on validation data.
+        - test_error: classification error on test data.
+    """
+    # Create one random number generator for the entire experiment.
+    rng = np.random.default_rng(seed)
+
+    # Construct the network architecture.
+    # The input and output dimensions are obtained from the dataset
+    # and MNIST's 10 output classes, respectively.
+    input_width = data["x_train"].shape[1]
+
+    sizes = [input_width] + [width] * depth + [10]
+
+    # Initialize the network using the selected initialization scheme.
+    params = init_network(sizes, scheme, rng)
+
+    # Use the first 300 test examples as a fixed monitoring dataset.
+    x_monitor = data["x_test"][:300]
+
+    # Train the network and record hidden-layer activation statistics.
+    history = watch_training(
+        params,
+        data["x_train"],
+        data["y_train"],
+        x_monitor,
+        kind,
+        lr,
+        n_updates,
+        n_checks,
+        rng
+    )
+
+    # Evaluate classification error on the validation dataset.
+    val_error = error_rate(
+        params,
+        data["x_val"],
+        data["y_val"],
+        kind
+    )
+
+    # Evaluate classification error on the test dataset.
+    test_error = error_rate(
+        params,
+        data["x_test"],
+        data["y_test"],
+        kind
+    )
+
+    # Return the trained network and evaluation results.
+    return {
+        "params": params,
+        "history": history,
+        "val_error": val_error,
+        "test_error": test_error
+    }
+
