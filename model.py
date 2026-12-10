@@ -545,3 +545,74 @@ def watch_training(params, x, y, x_monitor, kind, lr, n_updates, n_checks, rng):
 
     return history
 
+# Step 9 - variance_profile
+def variance_profile(params, x, y, kind):
+    """Measure activation and gradient variances across hidden layers.
+
+    Parameters
+    ----------
+    params : list of tuple
+        Network parameters as (W, b) pairs.
+    x : numpy.ndarray
+        Input batch with shape (B, n_features).
+    y : numpy.ndarray
+        Integer class labels with shape (B,).
+    kind : str
+        Hidden-layer activation function: 'sigmoid', 'tanh',
+        or 'softsign'.
+
+    Returns
+    -------
+    numpy.ndarray
+        Float64 array of shape (L, 3), where L is the number
+        of hidden layers.
+
+        Each row contains:
+        1. Variance of the hidden-layer activations.
+        2. Variance of the back-propagated gradients (deltas).
+        3. Variance of the incoming weight gradients (dW).
+
+        Rows are ordered from the first hidden layer to the last.
+    """
+    # Step 1: Perform forward propagation.
+    zs, ss, logits = forward(params, x, kind)
+
+    # Step 2: Calculate the softmax negative log-likelihood
+    # and its gradient with respect to the output logits.
+    cost, dlogits = softmax_nll(logits, y)
+
+    # Step 3: Perform backpropagation.
+    grads, deltas = backward(
+        params,
+        zs,
+        ss,
+        dlogits,
+        kind
+    )
+
+    # Number of hidden layers.
+    num_hidden = len(ss)
+
+    # Store the three variance measurements for each hidden layer.
+    profile = np.empty((num_hidden, 3), dtype=np.float64)
+
+    # Calculate variances layer by layer, from input upwards.
+    for i in range(num_hidden):
+
+        # Variance of the hidden-layer activations.
+        activation_variance = np.var(zs[i + 1])
+
+        # Variance of the back-propagated gradients.
+        delta_variance = np.var(deltas[i])
+
+        # Variance of the gradients of the incoming weights.
+        weight_gradient_variance = np.var(grads[i][0])
+
+        profile[i] = [
+            activation_variance,
+            delta_variance,
+            weight_gradient_variance
+        ]
+
+    return profile
+

@@ -18,6 +18,7 @@ python scaffold.py
 - [x] **6.** sgd_train
 - [x] **7.** layer_stats
 - [x] **8.** watch_training
+- [x] **9.** variance_profile
 
 ---
 
