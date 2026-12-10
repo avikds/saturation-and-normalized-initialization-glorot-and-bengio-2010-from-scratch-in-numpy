@@ -14,6 +14,7 @@ python scaffold.py
 - [x] **2.** init_network
 - [x] **3.** forward
 - [x] **4.** softmax_nll
+- [x] **5.** backward
 
 ---
 

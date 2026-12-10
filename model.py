@@ -248,3 +248,82 @@ def softmax_nll(logits, y):
 
     return cost, dlogits
 
+# Step 5 - backward
+def backward(params, zs, ss, dlogits, kind):
+    """Perform backpropagation through a fully connected neural network.
+
+    Parameters
+    ----------
+    params : list of tuple
+        Network parameters as (W, b) pairs for every layer.
+    zs : list of numpy.ndarray
+        Activations from the forward pass, including the input.
+    ss : list of numpy.ndarray
+        Pre-activation weighted sums for all hidden layers.
+    dlogits : numpy.ndarray
+        Gradient of the cost with respect to the output logits,
+        having shape (B, n_out).
+    kind : str
+        Hidden-layer activation function: 'sigmoid', 'tanh',
+        or 'softsign'.
+
+    Returns
+    -------
+    tuple
+        grads : list of tuple
+            Weight and bias gradients (dW, db) for every layer,
+            including the output layer.
+        deltas : list of numpy.ndarray
+            Back-propagated gradients with respect to the weighted
+            sums of each hidden layer, in input-to-output order.
+    """
+    # Convert the output gradient to a float64 NumPy array.
+    dlogits = np.asarray(dlogits, dtype=np.float64)
+
+    num_hidden = len(ss)
+
+    # Initialize lists to store gradients and hidden-layer deltas.
+    grads = [None] * len(params)
+    deltas = [None] * num_hidden
+
+    # ---------------------------------------------------------
+    # Step 1: Compute gradients for the output layer.
+    # ---------------------------------------------------------
+
+    W_out, b_out = params[-1]
+
+    # Gradient with respect to output weights and biases.
+    dW_out = zs[-1].T @ dlogits
+    db_out = np.sum(dlogits, axis=0)
+
+    grads[-1] = (dW_out, db_out)
+
+    # ---------------------------------------------------------
+    # Step 2: Backpropagate through the hidden layers.
+    # ---------------------------------------------------------
+
+    upstream = dlogits
+
+    # Traverse hidden layers in reverse order.
+    for i in range(num_hidden - 1, -1, -1):
+
+        # Propagate the gradient through the next layer's weights.
+        d_activation = upstream @ params[i + 1][0].T
+
+        # Apply the derivative of the hidden activation function.
+        delta = d_activation * activation_prime(ss[i], kind)
+
+        # Store the back-propagated delta for this hidden layer.
+        deltas[i] = delta
+
+        # Calculate gradients with respect to weights and biases.
+        dW = zs[i].T @ delta
+        db = np.sum(delta, axis=0)
+
+        grads[i] = (dW, db)
+
+        # Pass this layer's delta to the preceding hidden layer.
+        upstream = delta
+
+    return grads, deltas
+
