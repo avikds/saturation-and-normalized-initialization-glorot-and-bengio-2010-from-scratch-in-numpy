@@ -867,3 +867,102 @@ def run_configuration(data, kind, scheme, lr, n_updates,
         "test_error": test_error
     }
 
+# Step 13 - compare_configurations
+def compare_configurations(data, kinds, schemes, lrs, n_updates,
+                           seed=0, width=100, depth=5):
+    """Compare activation and initialization combinations.
+
+    For each activation-initialization pair, train one network
+    for every candidate learning rate and select the learning
+    rate that produces the lowest validation error.
+
+    Parameters
+    ----------
+    data : dict
+        Dataset dictionary containing training, validation,
+        and test inputs and labels.
+    kinds : list of str
+        Activation functions to compare:
+        'sigmoid', 'tanh', and 'softsign'.
+    schemes : list of str
+        Weight initialization strategies:
+        'standard' and 'normalized'.
+    lrs : list of float
+        Candidate learning rates.
+    n_updates : int
+        Number of SGD updates for each experiment.
+    seed : int, default=0
+        Random seed used for every learning-rate experiment.
+    width : int, default=100
+        Number of neurons in each hidden layer.
+    depth : int, default=5
+        Number of hidden layers.
+
+    Returns
+    -------
+    list of dict
+        One dictionary for each activation-initialization pair,
+        in the original loop order.
+
+        Each dictionary contains:
+        - kind: selected activation function.
+        - scheme: selected initialization strategy.
+        - lr: learning rate with the lowest validation error.
+        - val_error: validation error of the selected run.
+        - test_error: test error of the selected run.
+        - result: complete result dictionary from run_configuration.
+
+        Ties in validation error are resolved by selecting
+        the earliest learning rate in lrs.
+    """
+    results = []
+
+    # Iterate over activation functions first, then initialization schemes.
+    for kind in kinds:
+        for scheme in schemes:
+
+            best_lr = None
+            best_result = None
+            best_val_error = float("inf")
+
+            # Evaluate every candidate learning rate.
+            for lr in lrs:
+
+                # Run the experiment using the same seed for each
+                # learning rate to ensure consistent initialization
+                # and random mini-batch sampling.
+                result = run_configuration(
+                    data=data,
+                    kind=kind,
+                    scheme=scheme,
+                    lr=lr,
+                    n_updates=n_updates,
+                    seed=seed,
+                    width=width,
+                    depth=depth
+                )
+
+                # Select the run with the lowest validation error.
+                # Using < instead of <= preserves the earliest
+                # learning rate when validation errors are tied.
+                if best_result is None or result["val_error"] < best_val_error:
+                    best_val_error = result["val_error"]
+                    best_lr = lr
+                    best_result = result
+
+            # Ensure that at least one learning rate was evaluated.
+            if best_result is None:
+                raise ValueError("lrs must contain at least one learning rate")
+
+            # Store the selected configuration and its results.
+            results.append({
+                "kind": kind,
+                "scheme": scheme,
+                "lr": best_lr,
+                "val_error": best_result["val_error"],
+                "test_error": best_result["test_error"],
+                "result": best_result
+            })
+
+    return results
+

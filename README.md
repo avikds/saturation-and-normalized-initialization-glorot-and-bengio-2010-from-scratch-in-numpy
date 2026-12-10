@@ -22,6 +22,7 @@ python scaffold.py
 - [x] **10.** linear_theory
 - [x] **11.** jacobian_singular_values
 - [x] **12.** run_configuration
+- [x] **13.** compare_configurations
 
 ---
 
