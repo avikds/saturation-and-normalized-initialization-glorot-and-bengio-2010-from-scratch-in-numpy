@@ -461,3 +461,87 @@ def layer_stats(params, x, kind):
 
     return np.asarray(stats, dtype=np.float64)
 
+# Step 8 - watch_training
+def watch_training(params, x, y, x_monitor, kind, lr, n_updates, n_checks, rng):
+    """Train a network and monitor hidden-layer activation statistics.
+
+    Parameters
+    ----------
+    params : list of tuple
+        Network parameters (W, b), updated in place.
+    x : numpy.ndarray
+        Training inputs.
+    y : numpy.ndarray
+        Integer class labels for the training inputs.
+    x_monitor : numpy.ndarray
+        Fixed input batch used to monitor hidden-layer activations.
+    kind : str
+        Hidden-layer activation function: 'sigmoid', 'tanh',
+        or 'softsign'.
+    lr : float
+        Learning rate for stochastic gradient descent.
+    n_updates : int
+        Total number of SGD updates.
+    n_checks : int
+        Number of monitoring checkpoints.
+    rng : numpy.random.Generator
+        Random number generator used for mini-batch sampling.
+
+    Returns
+    -------
+    list of tuple
+        A list containing (updates_done, stats) pairs.
+
+        The first entry contains statistics before training.
+        The remaining entries contain statistics after each
+        checkpoint.
+
+        Each stats array has shape (L, 4), where L is the
+        number of hidden layers. Its columns are:
+        mean, standard deviation, 2nd percentile, and
+        98th percentile.
+    """
+    # Validate the number of monitoring checkpoints.
+    if n_checks <= 0:
+        raise ValueError("n_checks must be a positive integer")
+
+    # Record activation statistics before training.
+    history = [
+        (0, layer_stats(params, x_monitor, kind))
+    ]
+
+    updates_done = 0
+
+    # Train the network in chunks, recording statistics
+    # after each checkpoint.
+    for c in range(1, n_checks + 1):
+
+        # Calculate the cumulative number of updates
+        # required at the current checkpoint.
+        target_updates = n_updates * c // n_checks
+
+        # Determine how many additional updates are needed.
+        chunk_updates = target_updates - updates_done
+
+        # Train the network using the same random generator.
+        if chunk_updates > 0:
+            sgd_train(
+                params,
+                x,
+                y,
+                kind,
+                lr,
+                chunk_updates,
+                rng
+            )
+
+        # Update the cumulative training count.
+        updates_done = target_updates
+
+        # Record activation statistics on the fixed monitoring set.
+        stats = layer_stats(params, x_monitor, kind)
+
+        history.append((updates_done, stats))
+
+    return history
+

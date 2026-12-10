@@ -17,6 +17,7 @@ python scaffold.py
 - [x] **5.** backward
 - [x] **6.** sgd_train
 - [x] **7.** layer_stats
+- [x] **8.** watch_training
 
 ---
 
